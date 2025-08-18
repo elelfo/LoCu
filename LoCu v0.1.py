@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-# prueba4.py
+# LoCuv0.1.py
 # Aplicación GUI para practicar ejercicios de respiración y locución.
-# Autor: <tu nombre>
+# Autor: EL_ELFO_3D
 # Fecha: 2025-08-18
 
 # ---------- IMPORTACIÓN DE MÓDULOS ----------
@@ -395,4 +395,5 @@ class App(tk.Tk):
 # ---------- PUNTO DE ENTRADA ----------
 if __name__ == "__main__":
     app = App()
+
     app.mainloop()
