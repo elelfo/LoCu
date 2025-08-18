@@ -38,9 +38,8 @@ Actualmente desarrollada en **Python**, incluye un completo set inicial de **50 
 
 ```
 locu/
-├── locu.py               # Script principal
+├── LoCu v*****.py        # Script principal
 ├── ejercicios.csv        # Lista de ejercicios
-├── progreso/             # Archivos con tus progresos
 ├── LICENSE               # Licencia BSD 3-Clause
 └── README.md             # Este archivo
 ```
