@@ -1,0 +1,51 @@
+Nivel;Nombre;Texto;Inhalación (s);Exhalación (s);BPM;Tiempo total (s);Repeticiones;Descripción
+1;Respiración básica;Inhala profundamente y exhala suavemente;4;6;6;20;2;Controla tu respiración abdominal
+1;Vocales abiertas;A E I O U;0;0;70;15;3;Abre bien la boca y vocaliza claro
+1;Consonantes suaves;PA PE PI PO PU;0;0;70;15;2;Sin explotar las consonantes
+1;Relajación de mandíbula;MA ME MI MO MU;0;0;65;15;3;Mueve la mandíbula sin tensión
+1;Silbidos largos;SSSSSSSSSS;0;0;60;20;1;Mantén el aire constante
+2;Repetición de sílabas;LA LA LA LA LA;0;0;80;20;2;Ritmo constante y claro
+2;Tonos ascendentes;SI SÍ SÍ SI;0;0;75;15;3;Sube el tono gradualmente
+2;Tonos descendentes;SI SÍ SI SI;0;0;75;15;2;Baja el tono gradualmente
+2;Combinación rápida;TRÁ CRÁ PRÁ;0;0;85;15;3;Articulación rápida y precisa
+2;Control de intensidad;suave SUAVE fuerte FUERTE;0;0;70;20;2;Contrasta intensidades
+3;Tres palabras;El sol brilla;0;0;90;15;2;Enfócate en la entonación
+3;Frase corta;La casa es azul;0;0;90;20;2;Respira antes de empezar
+3;Ritmo constante;Mi gato come pescado;0;0;95;20;1;Sin acelerar
+3;Énfasis inicial;¡Qué día tan bonito!;0;0;90;15;2;Marca la exclamación
+3;Pausas marcadas;Uno… dos… tres…;0;0;85;20;2;Respeta los puntos suspensivos
+4;Frase larga;En la plaza hay un gran árbol centenario;0;0;100;25;1;No te quedes sin aire
+4;Velocidad media;Los niños juegan en el parque;0;0;100;20;2;Mantén la velocidad
+4;Variación de tono;¿Cómo estás hoy?;0;0;105;20;1;Interrogación ascendente
+4;Diálogo simple;—Hola, ¿qué tal? —Muy bien, gracias;0;0;110;25;1;Cambia de personaje
+4;Modulación afectiva;Me encanta tu sonrisa;0;0;100;20;2;Transmite emoción
+5;Paráfrasis;Hay muchas estrellas en el cielo;0;0;110;25;1;Usa tus propias palabras
+5;Dicción rápida;Entre el césped crecen flores silvestres;0;0;115;20;1;Sin comerse sílabas
+5;Subida y bajada;Primero sube la temperatura y después baja;0;0;120;25;1;Refleja la curva
+5;Pregunta retórica;¿Quién no quiere ser feliz?;0;0;120;20;1;No esperes respuesta
+5;Énfasis múltiple;NO quiero, NO puedo, NO debo;0;0;115;20;1;Repite el foco
+6;Lenguaje coloquial;Oye, tío, ¿vamos a la playa o qué?;0;0;125;20;1;Habla como en la calle
+6;Discurso breve;Buenos días a todos, gracias por venir;0;0;130;25;1;Presentación formal
+6;Contraste de personajes;—¡Socorro! —Tranquilo, estoy aquí;0;0;130;25;1;Cambia timbre
+6;Descripción detallada;La torre es alta, de piedra y con reloj;0;0;130;25;1;Pinta la imagen
+6;Monólogo interior;No sé si decírselo o esperar más;0;0;135;25;1;Piensa en voz alta
+7;Tongue twister ligero;Tres tristes tigres tragan trigo;0;0;140;20;2;Precisión máxima
+7;Cita literaria;En un lugar de la Mancha…;0;0;140;30;1;Respeto al texto
+7;Discurso persuasivo;Por favor, reciclad, es muy importante;0;0;145;30;1;Conviéncenos
+7;Variación de velocidades;A veces lento… ¡a veces rápido!;0;0;150;25;1;Contraste extremo
+7;Cierre enfático;Y esto es todo, ¡gracias!;0;0;150;20;1;Termina con garra
+8;Trabalenguas dificultad media;El perro de San Roque no tiene rabo;0;0;150;20;2;Sin enredarte
+8;Narración viva;Érase una vez un dragón muy travieso;0;0;145;30;1;Dale vida
+8;Ironía;Qué bonito es que llueva en vacaciones;0;0;150;25;1;Matiz sarcástico
+8;Exclamación múltiple;¡Vaya! ¡Qué susto! ¡Madre mía!;0;0;155;20;1;Golpes de voz
+8;Pronombres rápidos;Se lo dije a su amigo y se enfadó;0;0;155;25;1;Sin tropezar
+9;Tongue twister complejo;Parangaricutirimícuaro;0;0;160;20;1;¡Que no se te enrede!
+9;Discurso emotivo;Hoy queremos despedir a nuestro querido jefe;0;0;160;35;1;Emoción contenida
+9;Imitación de radio;¡Buenos días, amigos oyentes!;0;0;165;30;1;Estilo locutor
+9;Variación de registros;Formal: «Estimados señores»… Casual: «Hola, qué pasa»;0;0;165;30;1;Salto brusco
+9;Fin de acto;Con esto concluye nuestra función, gracias;0;0;170;25;1;Despedida teatral
+10;Tongue twister extremo;Erre con erre guitarra, erre con erre barril;0;0;180;20;1;Rápido y claro
+10;Poema ritmado;Cultiva una rosa de hierro;0;0;170;30;1;Ritmo poético
+10;Discurso político;Compañeros, el futuro está en nuestras manos;0;0;175;40;1;Énfasis ideológico
+10;Simulacro de debate;Yo creo que sí, pero tú dices que no;0;0;175;30;1;Contraste de opiniones
+10;Cierre épico;¡Que nada ni nadie nos detenga!;0;0;180;20;1;Grito final
