@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# prueba2.py (versión final)
+# LoCu v0.1.1.py
 # Aplicación GUI para practicar ejercicios de respiración y locución.
 # Autor: el_elfo_3d
 # Fecha: 2025-08-18
@@ -15,20 +15,26 @@ import time
 CSV_FILE = 'ejercicioprueba.csv'
 PROGRESO_FILE = 'progreso.json'
 
+# ----------------------------
+# Paleta de colores centralizada
+# ----------------------------
 class Colores:
-    VERDE_FLUOR = '#39ff14'
-    ORO = '#FFD700'
-    NEGRO = '#111111'
-    GRIS_OSCURO = '#222222'
-    GRIS_MEDIO = '#444444'
-    GRIS_CLARO = '#1e1e1e'
-    GRIS_TEXTO = '#2b2b2b'
-    ROJO = '#cc0000'
-    VERDE = '#2e8b57'
-    BLANCO = '#ffffff'
-    GRIS_TEXTO2 = '#cccccc'
-    PLATA = '#C0C0C0'
+    VERDE_FLUOR  = '#39ff14'
+    ORO          = '#FFD700'
+    NEGRO        = '#111111'
+    GRIS_OSCURO  = '#222222'
+    GRIS_MEDIO   = '#444444'
+    GRIS_CLARO   = '#1e1e1e'
+    GRIS_TEXTO   = '#2b2b2b'
+    ROJO         = '#cc0000'
+    VERDE        = '#2e8b57'
+    BLANCO       = '#ffffff'
+    GRIS_TEXTO2  = '#cccccc'
+    PLATA        = '#C0C0C0'
 
+# ----------------------------
+# Metrónomo visual (hexágono)
+# ----------------------------
 class MetronomoHex(tk.Canvas):
     def __init__(self, parent, bpm=60, size=100):
         super().__init__(parent, width=size, height=size, bg=Colores.NEGRO, highlightthickness=0)
@@ -60,7 +66,10 @@ class MetronomoHex(tk.Canvas):
         self.ciclos_hechos = 0
         self.modo_resp = (inh > 0 or exh > 0)
         self.running = True
-        self.thread = threading.Thread(target=self.loop_resp if self.modo_resp else self.loop_normal, daemon=True)
+        self.thread = threading.Thread(
+            target=self.loop_resp if self.modo_resp else self.loop_normal,
+            daemon=True
+        )
         self.thread.start()
 
     def stop(self):
@@ -70,8 +79,7 @@ class MetronomoHex(tk.Canvas):
         interval = 60 / self.bpm
         while self.running:
             self.step = (self.step + 1) % len(self.colors)
-            color = self.colors[self.step]
-            self.itemconfig(self.hexagon, fill=color)
+            self.itemconfig(self.hexagon, fill=self.colors[self.step])
             time.sleep(interval)
 
     def loop_resp(self):
@@ -84,6 +92,9 @@ class MetronomoHex(tk.Canvas):
         self.itemconfig(self.hexagon, fill=self.colors[2])
         self.running = False
 
+# ----------------------------
+# Ventana principal
+# ----------------------------
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -113,6 +124,9 @@ class App(tk.Tk):
         self.create_widgets()
         self.after(0, self.iniciar_o_continuar)
 
+    # ----------------------------
+    # Carga de datos
+    # ----------------------------
     def calcular_max_nivel(self):
         niveles = [int(ej.get('Nivel', 1)) for ej in self.ejercicios]
         self.max_nivel = max(niveles) if niveles else 1
@@ -143,8 +157,14 @@ class App(tk.Tk):
 
     def save_progreso(self):
         with open(PROGRESO_FILE, 'w') as f:
-            json.dump({'index': self.index, 'nivel_max_historico': self.nivel_max_historico}, f)
+            json.dump({
+                'index': self.index,
+                'nivel_max_historico': self.nivel_max_historico
+            }, f)
 
+    # ----------------------------
+    # Inicio / Continuar
+    # ----------------------------
     def iniciar_o_continuar(self):
         if not self.ejercicios:
             messagebox.showerror("Error", "No hay ejercicios en el CSV")
@@ -157,19 +177,29 @@ class App(tk.Tk):
             self.save_progreso()
         self.mostrar_ejercicio()
 
+    # ----------------------------
+    # Construcción de widgets
+    # ----------------------------
     def create_widgets(self):
-        self.menu_btn = tk.Menubutton(self, text="≡", font=("Arial", 20), relief=tk.RAISED,
+        # Menú desplegable
+        self.menu_btn = tk.Menubutton(self, text="≡", font=("Arial", 20),
+                                      relief=tk.RAISED,
                                       bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO)
         self.menu_btn.place(x=10, y=10)
-        self.menu = tk.Menu(self.menu_btn, tearoff=0, bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO)
+        self.menu = tk.Menu(self.menu_btn, tearoff=0,
+                            bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO)
         self.menu_btn.config(menu=self.menu)
         for i, ej in enumerate(self.ejercicios):
-            self.menu.add_command(label=f"{i+1}. {ej['Nombre']}",
-                                  command=lambda idx=i: self.ir_a(idx))
+            self.menu.add_command(
+                label=f"{i+1}. {ej['Nombre']}",
+                command=lambda idx=i: self.ir_a(idx)
+            )
 
+        # Metrónomo
         self.metronomo = MetronomoHex(self, size=100)
         self.metronomo.place(x=650, y=20)
 
+        # Caja de texto
         box_ej = tk.Frame(self, bg=Colores.GRIS_CLARO, bd=2, relief=tk.FLAT)
         box_ej.place(x=50, y=140, width=700, height=90)
         self.texto_label = tk.Label(box_ej, text="", font=("Arial", 18),
@@ -177,32 +207,40 @@ class App(tk.Tk):
                                     bg=Colores.GRIS_CLARO, fg=Colores.BLANCO)
         self.texto_label.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
 
+        # Descripción
         box_desc = tk.Frame(self, bg=Colores.GRIS_TEXTO, bd=2, relief=tk.FLAT)
         box_desc.place(x=50, y=250, width=700, height=90)
         self.desc_label = tk.Label(box_desc, text="", font=("Arial", 12),
-                                   wraplength=680, bg=Colores.GRIS_TEXTO, fg=Colores.GRIS_TEXTO2)
+                                   wraplength=680,
+                                   bg=Colores.GRIS_TEXTO, fg=Colores.GRIS_TEXTO2)
         self.desc_label.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
 
+        # Botones de navegación
         self.btn_frame = tk.Frame(self, bg=Colores.NEGRO)
         self.btn_frame.place(x=300, y=400)
 
         self.btn_prev = tk.Button(self.btn_frame, text="⏮️", font=("Arial", 20),
-                                  command=self.anterior, bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO)
+                                  command=self.anterior,
+                                  bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO)
         self.btn_prev.grid(row=0, column=0, padx=10)
 
         self.btn_play = tk.Button(self.btn_frame, text="START", font=("Arial", 14),
-                                  command=self.toggle_play, bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO,
+                                  command=self.toggle_play,
+                                  bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO,
                                   width=8, height=1)
         self.btn_play.grid(row=0, column=1, padx=10)
 
         self.btn_next = tk.Button(self.btn_frame, text="⏭️", font=("Arial", 20),
-                                  command=self.siguiente, bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO)
+                                  command=self.siguiente,
+                                  bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO)
         self.btn_next.grid(row=0, column=2, padx=10)
 
         self.btn_retry = tk.Button(self.btn_frame, text="🔄", font=("Arial", 20),
-                                   command=self.retry, bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO)
+                                   command=self.retry,
+                                   bg=Colores.GRIS_OSCURO, fg=Colores.BLANCO)
         self.btn_retry.grid(row=0, column=3, padx=10)
 
+        # Barras de progreso
         self.barra_fondo = tk.Frame(self, bg=Colores.GRIS_MEDIO)
         self.barra_fondo.place(x=0, y=585, width=800, height=15)
 
@@ -213,9 +251,14 @@ class App(tk.Tk):
         self.barra_plata_sub.place(x=0, y=585, width=800, height=15)
         self.porciones_plata = []
 
-        self.label_nivel = tk.Label(self, text="", font=("Arial", 10), bg='#333333', fg=Colores.BLANCO)
+        # Etiqueta de nivel
+        self.label_nivel = tk.Label(self, text="", font=("Arial", 10),
+                                    bg='#333333', fg=Colores.BLANCO)
         self.label_nivel.place(x=0, y=565, width=800)
 
+    # ----------------------------
+    # Lógica de progreso visual
+    # ----------------------------
     def calcular_bpm(self, ej):
         inh = float(ej['Inhalación (s)'])
         exh = float(ej['Exhalación (s)'])
@@ -228,18 +271,23 @@ class App(tk.Tk):
         for w in self.porciones_plata:
             w.destroy()
         self.porciones_plata.clear()
-        ejercicios_nivel = [e for e in self.ejercicios if int(e.get('Nivel', 1)) == nivel_actual]
+
+        ejercicios_nivel = [e for e in self.ejercicios
+                            if int(e.get('Nivel', 1)) == nivel_actual]
         total = len(ejercicios_nivel)
         if total == 0:
             return
+
         ancho = 800 // total
         for i in range(total):
-            lbl = tk.Label(self.barra_plata_sub, bg=Colores.ORO, bd=0, highlightthickness=0)
+            lbl = tk.Label(self.barra_plata_sub, bg=Colores.ORO, bd=0,
+                           highlightthickness=0)
             lbl.place(x=i * ancho, y=0, width=ancho, height=15)
             self.porciones_plata.append(lbl)
 
     def marcar_porcion_completada(self, nivel_actual):
-        ejercicios_nivel = [e for e in self.ejercicios if int(e.get('Nivel', 1)) == nivel_actual]
+        ejercicios_nivel = [e for e in self.ejercicios
+                            if int(e.get('Nivel', 1)) == nivel_actual]
         try:
             idx = ejercicios_nivel.index(self.ejercicios[self.index])
             if idx < len(self.porciones_plata):
@@ -249,25 +297,35 @@ class App(tk.Tk):
 
     def actualizar_barra(self, nivel_actual):
         ancho_total = 800
+
         if nivel_actual > self.nivel_max_historico:
             self.nivel_max_historico = nivel_actual
+
         if not hasattr(self, '_ultimo_nivel') or self._ultimo_nivel != nivel_actual:
             self._ultimo_nivel = nivel_actual
             self.crear_subdivisiones_nivel(nivel_actual)
+
         self.marcar_porcion_completada(nivel_actual)
-        ejercicios_nivel = [e for e in self.ejercicios if int(e.get('Nivel', 1)) == nivel_actual]
+
+        ejercicios_nivel = [e for e in self.ejercicios
+                            if int(e.get('Nivel', 1)) == nivel_actual]
         idx = ejercicios_nivel.index(self.ejercicios[self.index])
         total = len(ejercicios_nivel)
         proporcion = (idx + 1) / max(total, 1)
         ancho_dorado = int(ancho_total * proporcion)
+
         if idx == total - 1:
             self.barra_llena.place_forget()
             for lbl in self.porciones_plata:
                 lbl.config(bg=Colores.PLATA)
         else:
             self.barra_llena.place(x=0, y=585, width=ancho_dorado, height=15)
+
         self.label_nivel.config(text=f"Nivel {nivel_actual}")
 
+    # ----------------------------
+    # Mostrar ejercicio
+    # ----------------------------
     def mostrar_ejercicio(self):
         ej = self.ejercicios[self.index]
         bpm = self.calcular_bpm(ej)
@@ -276,14 +334,17 @@ class App(tk.Tk):
         tiempo_base = float(ej['Tiempo total (s)'])
         repeticiones = int(ej.get('Repeticiones', 1))
         total_segundos = tiempo_base * repeticiones
+
         nivel_actual = int(ej.get('Nivel', 1))
         self.actualizar_barra(nivel_actual)
+
         inh = float(ej['Inhalación (s)'])
         exh = float(ej['Exhalación (s)'])
         if inh > 0 or exh > 0:
             desc += f" | Inhala: {inh}s · Exhala: {exh}s"
         if repeticiones > 1:
             desc += f" | Repeticiones: {repeticiones}"
+
         self.texto_label.config(text=texto)
         self.desc_label.config(text=f"{desc} | Total: {total_segundos:.0f}s")
         self.metronomo.stop()
@@ -294,6 +355,9 @@ class App(tk.Tk):
         self.exh_time = exh
         self.reps = repeticiones
 
+    # ----------------------------
+    # Animaciones y navegación
+    # ----------------------------
     def parpadear_siguiente(self):
         if self._parpadeo_activo:
             return
@@ -319,6 +383,9 @@ class App(tk.Tk):
         self._parpadeo_activo = False
         self.btn_next.config(bg=self._parpadeo_original)
 
+    # ----------------------------
+    # Controles de reproducción
+    # ----------------------------
     def toggle_play(self):
         if self.metronomo.running:
             self.metronomo.stop()
@@ -337,6 +404,9 @@ class App(tk.Tk):
         self.timer = None
         self.parpadear_siguiente()
 
+    # ----------------------------
+    # Navegación manual
+    # ----------------------------
     def anterior(self):
         self.detener_parpadeo()
         self.index = max(0, self.index - 1)
@@ -360,6 +430,9 @@ class App(tk.Tk):
         self.save_progreso()
         self.mostrar_ejercicio()
 
+    # ----------------------------
+    # Cierre limpio
+    # ----------------------------
     def on_close(self):
         self.detener_parpadeo()
         self.metronomo.stop()
@@ -368,6 +441,9 @@ class App(tk.Tk):
         self.save_progreso()
         self.destroy()
 
+# ----------------------------
+# Punto de entrada
+# ----------------------------
 if __name__ == "__main__":
     app = App()
     app.mainloop()
