@@ -1,0 +1,21 @@
+# Requirements for LoCu
+# LoCu utiliza únicamente la biblioteca estándar de Python
+# No se requieren dependencias externas
+
+# Versión mínima de Python requerida: 3.8+
+# Para verificar tu versión: python --version
+
+# Bibliotecas estándar utilizadas:
+# - tkinter (incluida con Python en la mayoría de las instalaciones)
+# - csv
+# - json
+# - os
+# - threading
+# - time
+# - logging
+# - typing
+
+# Nota: En algunos sistemas Linux, tkinter debe instalarse por separado:
+# Ubuntu/Debian: sudo apt-get install python3-tk
+# Fedora: sudo dnf install python3-tkinter
+# Arch: sudo pacman -S tk
