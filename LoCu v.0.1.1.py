@@ -2,7 +2,7 @@
 # LoCu v0.1.1.py
 # Aplicación GUI para practicar ejercicios de respiración y locución.
 # Autor: el_elfo_3d
-# Fecha: 2025-08-18
+# Fecha: 2024-08-18
 
 import tkinter as tk
 from tkinter import messagebox
@@ -11,9 +11,34 @@ import json
 import os
 import threading
 import time
+import logging
+from typing import List, Dict, Optional
 
 CSV_FILE = 'ejercicioprueba.csv'
 PROGRESO_FILE = 'progreso.json'
+
+# Configuración de logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler('locu.log'),
+        logging.StreamHandler()
+    ]
+)
+
+# ----------------------------
+# Constantes de UI
+# ----------------------------
+class UIConstants:
+    WINDOW_WIDTH = 800
+    WINDOW_HEIGHT = 600
+    METRONOMO_SIZE = 100
+    METRONOMO_X = 650
+    METRONOMO_Y = 20
+    BLINK_INTERVAL_MS = 300
+    PROGRESS_BAR_HEIGHT = 15
+    PROGRESS_BAR_Y = 585
 
 # ----------------------------
 # Paleta de colores centralizada
@@ -79,17 +104,20 @@ class MetronomoHex(tk.Canvas):
         interval = 60 / self.bpm
         while self.running:
             self.step = (self.step + 1) % len(self.colors)
-            self.itemconfig(self.hexagon, fill=self.colors[self.step])
+            # Thread-safe: actualizar UI desde el thread principal
+            color = self.colors[self.step]
+            self.after(0, lambda c=color: self.itemconfig(self.hexagon, fill=c))
             time.sleep(interval)
 
     def loop_resp(self):
         while self.running and self.ciclos_hechos < self.repeticiones:
-            self.itemconfig(self.hexagon, fill=self.colors[1])
+            # Thread-safe: actualizar UI desde el thread principal
+            self.after(0, lambda: self.itemconfig(self.hexagon, fill=self.colors[1]))
             time.sleep(self.inh_time)
-            self.itemconfig(self.hexagon, fill=self.colors[2])
+            self.after(0, lambda: self.itemconfig(self.hexagon, fill=self.colors[2]))
             time.sleep(self.exh_time)
             self.ciclos_hechos += 1
-        self.itemconfig(self.hexagon, fill=self.colors[2])
+        self.after(0, lambda: self.itemconfig(self.hexagon, fill=self.colors[2]))
         self.running = False
 
 # ----------------------------
@@ -99,8 +127,9 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Ejercicios de Locución")
-        self.geometry("800x600")
-        self.resizable(False, False)
+        self.geometry(f"{UIConstants.WINDOW_WIDTH}x{UIConstants.WINDOW_HEIGHT}")
+        self.resizable(True, True)
+        self.minsize(600, 450)
         self.configure(bg=Colores.NEGRO)
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
@@ -122,6 +151,7 @@ class App(tk.Tk):
         self.calcular_max_nivel()
         self.load_progreso()
         self.create_widgets()
+        self.setup_keyboard_shortcuts()
         self.after(0, self.iniciar_o_continuar)
 
     # ----------------------------
@@ -132,35 +162,102 @@ class App(tk.Tk):
         self.max_nivel = max(niveles) if niveles else 1
 
     def load_csv(self):
+        """Carga los ejercicios desde el archivo CSV."""
         try:
             with open(CSV_FILE, newline='', encoding='utf-8') as f:
                 reader = csv.DictReader(f, delimiter=';')
                 self.ejercicios = list(reader)
+            self._validar_ejercicios()
+            logging.info(f"Cargados {len(self.ejercicios)} ejercicios correctamente")
         except FileNotFoundError:
+            logging.error(f"No se encuentra el archivo {CSV_FILE}")
             messagebox.showerror("Error", f"No se encuentra {CSV_FILE}")
             self.destroy()
             return
+        except ValueError as e:
+            logging.error(f"Error de validación en CSV: {e}")
+            messagebox.showerror("Error de validación", str(e))
+            self.destroy()
+            return
         except Exception as e:
+            logging.error(f"Error al leer CSV: {e}")
             messagebox.showerror("Error", f"Error al leer CSV:\n{e}")
             self.destroy()
             return
 
+    def _validar_ejercicios(self):
+        """Valida que cada ejercicio tenga los campos necesarios y valores válidos."""
+        campos_requeridos = ['Nivel', 'Nombre', 'Texto', 'Inhalación (s)',
+                           'Exhalación (s)', 'BPM', 'Tiempo total (s)',
+                           'Repeticiones', 'Descripción']
+
+        for i, ej in enumerate(self.ejercicios):
+            # Verificar que existan todos los campos
+            for campo in campos_requeridos:
+                if campo not in ej or ej[campo] == '':
+                    raise ValueError(f"Ejercicio {i+1} ({ej.get('Nombre', 'Sin nombre')}): "
+                                   f"falta el campo '{campo}'")
+
+            # Validar tipos numéricos
+            try:
+                nivel = int(ej['Nivel'])
+                if nivel < 1:
+                    raise ValueError(f"Ejercicio {i+1}: el nivel debe ser >= 1")
+
+                inh = float(ej['Inhalación (s)'])
+                exh = float(ej['Exhalación (s)'])
+                if inh < 0 or exh < 0:
+                    raise ValueError(f"Ejercicio {i+1}: los tiempos no pueden ser negativos")
+
+                bpm = int(ej['BPM'])
+                if bpm < 1 or bpm > 300:
+                    raise ValueError(f"Ejercicio {i+1}: BPM debe estar entre 1 y 300")
+
+                tiempo = float(ej['Tiempo total (s)'])
+                if tiempo <= 0:
+                    raise ValueError(f"Ejercicio {i+1}: el tiempo total debe ser > 0")
+
+                reps = int(ej['Repeticiones'])
+                if reps < 1:
+                    raise ValueError(f"Ejercicio {i+1}: las repeticiones deben ser >= 1")
+
+            except ValueError as e:
+                if "invalid literal" in str(e):
+                    raise ValueError(f"Ejercicio {i+1} ({ej.get('Nombre', 'Sin nombre')}): "
+                                   f"valor numérico inválido en campos")
+                else:
+                    raise
+
     def load_progreso(self):
+        """Carga el progreso guardado desde el archivo JSON."""
         if os.path.exists(PROGRESO_FILE):
-            with open(PROGRESO_FILE) as f:
-                data = json.load(f)
-                self.index = data.get('index', 0)
-                self.nivel_max_historico = data.get('nivel_max_historico', 1)
+            try:
+                with open(PROGRESO_FILE) as f:
+                    data = json.load(f)
+                    self.index = data.get('index', 0)
+                    self.nivel_max_historico = data.get('nivel_max_historico', 1)
+                logging.info(f"Progreso cargado: índice {self.index}, nivel máximo {self.nivel_max_historico}")
+            except (json.JSONDecodeError, IOError) as e:
+                logging.warning(f"No se pudo cargar el progreso: {e}. Iniciando desde cero.")
+                self.index = 0
+                self.nivel_max_historico = 1
         else:
             self.index = 0
             self.nivel_max_historico = 1
+            logging.info("No se encontró archivo de progreso. Iniciando desde cero.")
 
     def save_progreso(self):
-        with open(PROGRESO_FILE, 'w') as f:
-            json.dump({
-                'index': self.index,
-                'nivel_max_historico': self.nivel_max_historico
-            }, f)
+        """Guarda el progreso actual en un archivo JSON."""
+        try:
+            with open(PROGRESO_FILE, 'w') as f:
+                json.dump({
+                    'index': self.index,
+                    'nivel_max_historico': self.nivel_max_historico
+                }, f, indent=2)
+            logging.info(f"Progreso guardado: índice {self.index}, nivel máximo {self.nivel_max_historico}")
+        except IOError as e:
+            logging.error(f"Error al guardar progreso: {e}")
+            messagebox.showerror("Error", f"No se pudo guardar el progreso:\n{e}")
 
     # ----------------------------
     # Inicio / Continuar
@@ -196,8 +293,8 @@ class App(tk.Tk):
             )
 
         # Metrónomo
-        self.metronomo = MetronomoHex(self, size=100)
-        self.metronomo.place(x=650, y=20)
+        self.metronomo = MetronomoHex(self, size=UIConstants.METRONOMO_SIZE)
+        self.metronomo.place(x=UIConstants.METRONOMO_X, y=UIConstants.METRONOMO_Y)
 
         # Caja de texto
         box_ej = tk.Frame(self, bg=Colores.GRIS_CLARO, bd=2, relief=tk.FLAT)
@@ -242,24 +339,45 @@ class App(tk.Tk):
 
         # Barras de progreso
         self.barra_fondo = tk.Frame(self, bg=Colores.GRIS_MEDIO)
-        self.barra_fondo.place(x=0, y=585, width=800, height=15)
+        self.barra_fondo.place(x=0, y=UIConstants.PROGRESS_BAR_Y,
+                               width=UIConstants.WINDOW_WIDTH, height=UIConstants.PROGRESS_BAR_HEIGHT)
 
         self.barra_llena = tk.Frame(self, bg=Colores.ORO)
-        self.barra_llena.place(x=0, y=585, width=0, height=15)
+        self.barra_llena.place(x=0, y=UIConstants.PROGRESS_BAR_Y,
+                               width=0, height=UIConstants.PROGRESS_BAR_HEIGHT)
 
         self.barra_plata_sub = tk.Frame(self, bg=Colores.GRIS_MEDIO)
-        self.barra_plata_sub.place(x=0, y=585, width=800, height=15)
+        self.barra_plata_sub.place(x=0, y=UIConstants.PROGRESS_BAR_Y,
+                                   width=UIConstants.WINDOW_WIDTH, height=UIConstants.PROGRESS_BAR_HEIGHT)
         self.porciones_plata = []
 
         # Etiqueta de nivel
         self.label_nivel = tk.Label(self, text="", font=("Arial", 10),
                                     bg='#333333', fg=Colores.BLANCO)
-        self.label_nivel.place(x=0, y=565, width=800)
+        self.label_nivel.place(x=0, y=UIConstants.PROGRESS_BAR_Y - 20, width=UIConstants.WINDOW_WIDTH)
+
+    def setup_keyboard_shortcuts(self):
+        """Configura los atajos de teclado para navegación rápida."""
+        self.bind('<Left>', lambda e: self.anterior())
+        self.bind('<Right>', lambda e: self.siguiente())
+        self.bind('<space>', lambda e: self.toggle_play())
+        self.bind('<r>', lambda e: self.retry())
+        self.bind('<R>', lambda e: self.retry())
+        logging.info("Atajos de teclado configurados: ←/→ (navegar), Espacio (play/pause), R (reiniciar)")
 
     # ----------------------------
     # Lógica de progreso visual
     # ----------------------------
-    def calcular_bpm(self, ej):
+    def calcular_bpm(self, ej: Dict[str, str]) -> int:
+        """
+        Calcula los BPM del ejercicio basado en tiempos de inhalación/exhalación.
+
+        Args:
+            ej: Diccionario con datos del ejercicio
+
+        Returns:
+            BPM calculados o valor del campo BPM si no hay respiración
+        """
         inh = float(ej['Inhalación (s)'])
         exh = float(ej['Exhalación (s)'])
         if inh == 0 and exh == 0:
@@ -267,7 +385,8 @@ class App(tk.Tk):
         ciclo = inh + exh
         return max(1, round(60 / ciclo))
 
-    def crear_subdivisiones_nivel(self, nivel_actual):
+    def crear_subdivisiones_nivel(self, nivel_actual: int):
+        """Crea las subdivisiones de la barra de progreso para el nivel actual."""
         for w in self.porciones_plata:
             w.destroy()
         self.porciones_plata.clear()
@@ -278,25 +397,27 @@ class App(tk.Tk):
         if total == 0:
             return
 
-        ancho = 800 // total
+        ancho = UIConstants.WINDOW_WIDTH // total
         for i in range(total):
             lbl = tk.Label(self.barra_plata_sub, bg=Colores.ORO, bd=0,
                            highlightthickness=0)
-            lbl.place(x=i * ancho, y=0, width=ancho, height=15)
+            lbl.place(x=i * ancho, y=0, width=ancho, height=UIConstants.PROGRESS_BAR_HEIGHT)
             self.porciones_plata.append(lbl)
 
-    def marcar_porcion_completada(self, nivel_actual):
+    def marcar_porcion_completada(self, nivel_actual: int):
+        """Marca una porción de la barra de progreso como completada."""
         ejercicios_nivel = [e for e in self.ejercicios
                             if int(e.get('Nivel', 1)) == nivel_actual]
         try:
             idx = ejercicios_nivel.index(self.ejercicios[self.index])
-            if idx < len(self.porciones_plata):
+            if 0 <= idx < len(self.porciones_plata):
                 self.porciones_plata[idx].config(bg=Colores.PLATA)
-        except ValueError:
-            pass
+        except (ValueError, IndexError) as e:
+            logging.warning(f"No se pudo marcar porción: {e}")
 
-    def actualizar_barra(self, nivel_actual):
-        ancho_total = 800
+    def actualizar_barra(self, nivel_actual: int):
+        """Actualiza la barra de progreso según el nivel y ejercicio actual."""
+        ancho_total = UIConstants.WINDOW_WIDTH
 
         if nivel_actual > self.nivel_max_historico:
             self.nivel_max_historico = nivel_actual
@@ -319,7 +440,8 @@ class App(tk.Tk):
             for lbl in self.porciones_plata:
                 lbl.config(bg=Colores.PLATA)
         else:
-            self.barra_llena.place(x=0, y=585, width=ancho_dorado, height=15)
+            self.barra_llena.place(x=0, y=UIConstants.PROGRESS_BAR_Y,
+                                   width=ancho_dorado, height=UIConstants.PROGRESS_BAR_HEIGHT)
 
         self.label_nivel.config(text=f"Nivel {nivel_actual}")
 
@@ -369,13 +491,13 @@ class App(tk.Tk):
         if not self._parpadeo_activo:
             return
         self.btn_next.config(bg=self._parpadeo_color)
-        self.after(300, self._parpadeo_off)
+        self.after(UIConstants.BLINK_INTERVAL_MS, self._parpadeo_off)
 
     def _parpadeo_off(self):
         if not self._parpadeo_activo:
             return
         self.btn_next.config(bg=self._parpadeo_original)
-        self.after(300, self._parpadeo_on)
+        self.after(UIConstants.BLINK_INTERVAL_MS, self._parpadeo_on)
 
     def detener_parpadeo(self):
         if not self._parpadeo_activo:
